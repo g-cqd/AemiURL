@@ -8,7 +8,7 @@ on:
   pull_request:
   merge_group:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "1 7 * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,219 +25,10 @@ env:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
-    permissions:
-      contents: write # reusable publish permission; this package publishes no archives
-
-  changes:
-    name: Plan · Detect IPv6 Validator Changes
-    needs: ci
-    # Path gate for the sanitizer pass. The one unsafe boundary in the library is the IPv6 literal
-    # path, which calls the platform C library (`inet_pton`/`inet_ntop`) in `URLValidator.swift`.
-    # A PR touching the validator should trip ASan/UBSan too; other PRs skip the slow pass.
-    runs-on: ubuntu-latest
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
     permissions:
       contents: read
-      pull-requests: read
-    outputs:
-      validator: ${{ steps.filter.outputs.validator }}
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Plan · Classify Changed Paths
-        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
-        id: filter
-        with:
-          filters: |
-            validator:
-              - 'Sources/URLBuilder/URLValidator.swift'
-
-  api-stability:
-    name: Compatibility · Public API
-    needs: ci
-    # Catch accidental public-API removals/changes in PRs (additions are fine). Compares the PR head
-    # against the PR's base commit on main.
-    if: github.event_name == 'pull_request'
-    runs-on: macos-26
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-      - name: Setup · Select Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -1)"
-      - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
-        with:
-          swift-version: "6.4.1"
-      - name: Compatibility · Diagnose Breaking Changes
-        run: swift package diagnose-api-breaking-changes "${{ github.event.pull_request.base.sha }}"
-
-  platforms:
-    name: Compatibility · ${{ matrix.platform }}
-    needs: ci
-    # Cross-platform compile is broad but costly: run it on main / on demand, not on every PR
-    # (the macOS leg in the reusable `quality` job already covers compilation for PRs).
-    if: github.event_name != 'pull_request'
-    runs-on: macos-26
-    # Use the installed SwiftPM for manifest resolution; Xcode embeds an older SwiftPM.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: iOS, sdk: iphoneos, triple: arm64-apple-ios18.0 }
-          - { platform: tvOS, sdk: appletvos, triple: arm64-apple-tvos18.0 }
-          - { platform: "watchOS (arm64_32)", sdk: watchos, triple: arm64_32-apple-watchos11.0 }
-          - { platform: "watchOS (arm64)", sdk: watchos, triple: arm64-apple-watchos11.0 }
-          - { platform: visionOS, sdk: xros, triple: arm64-apple-xros2.0 }
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Setup · Select Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -1)"
-      - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
-        with:
-          swift-version: "6.4.1"
-      - name: Cache · Restore Platform Build
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            ~/Library/Caches/org.swift.swiftpm
-            .build
-          key: platform-spm-${{ runner.os }}-${{ matrix.platform }}-6.4.1-${{ hashFiles('Package.swift') }}-${{ hashFiles('Sources/**') }}
-          restore-keys: |
-            platform-spm-${{ runner.os }}-${{ matrix.platform }}-6.4.1-${{ hashFiles('Package.swift') }}-
-            platform-spm-${{ runner.os }}-${{ matrix.platform }}-6.4.1-
-      - name: Compatibility · Build for ${{ matrix.platform }}
-        run: |
-          sdk_path="$(xcrun --sdk '${{ matrix.sdk }}' --show-sdk-path)"
-          swift build --sdk "$sdk_path" --triple '${{ matrix.triple }}' --target URLBuilder
-
-  generator-reproducibility:
-    name: Generated Sources · Public Suffix List
-    needs: ci
-    # `Sources/URLBuilder/PublicSuffix.swift` is generated at build time from the vendored IANA +
-    # Mozilla inputs and is NOT committed. Generation must be deterministic: regenerating from the
-    # same inputs must produce a byte-identical file. Run the standalone generator twice and diff.
-    runs-on: macos-26
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Setup · Select Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -1)"
-      - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
-        with:
-          swift-version: "6.4.1"
-      - name: Cache · Restore SwiftPM
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            .build
-            ~/Library/Caches/org.swift.swiftpm
-          key: spm-${{ runner.os }}-gen-${{ hashFiles('Package.swift') }}-${{ hashFiles('Sources/PublicSuffixGeneratorCore/**', 'Sources/public-suffix-generator/**') }}
-          restore-keys: |
-            spm-${{ runner.os }}-gen-${{ hashFiles('Package.swift') }}-
-            spm-${{ runner.os }}-gen-
-      - name: Generated Sources · Build Generator
-        run: swift build --product public-suffix-generator
-      - name: Generated Sources · Regenerate & Compare
-        run: |
-          set -euo pipefail
-          BIN="$(swift build --product public-suffix-generator --show-bin-path)/public-suffix-generator"
-          IANA="docs/References/TLDs/tlds-alpha-by-domain.txt"
-          PSL="docs/References/TLDs/public_suffix_list.dat"
-          "$BIN" "$IANA" "$PSL" /tmp/PublicSuffix.1.swift
-          "$BIN" "$IANA" "$PSL" /tmp/PublicSuffix.2.swift
-          diff -u /tmp/PublicSuffix.1.swift /tmp/PublicSuffix.2.swift
-          echo "Generator output is reproducible."
-
-  downstream-resolvability:
-    name: Compatibility · Downstream Resolution
-    needs: ci
-    # Locks the round-1 dependency-safety fix: the shipped `URLBuilder` product carries no unsafe
-    # build flags, so a downstream package can depend on it *by URL* (source control) and resolve
-    # the graph. A throwaway consumer pins this repo by `file://` URL at the commit under test and
-    # runs `swift package resolve`. URLBuilder is pinned by revision (itself unversioned), so its
-    # branch-pinned AemiJSON dependency resolves cleanly; switch the consumer to `from:` once both
-    # URLBuilder and AemiJSON publish versioned tags.
-    runs-on: macos-26
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Setup · Select Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -1)"
-      - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
-        with:
-          swift-version: "6.4.1"
-      - name: Compatibility · Resolve a URL Consumer
-        run: |
-          set -euo pipefail
-          REPO="$PWD"
-          SHA="$(git rev-parse HEAD)"
-          CONSUMER="$(mktemp -d)/Consumer"
-          mkdir -p "$CONSUMER/Sources/Consumer"
-          cat > "$CONSUMER/Package.swift" <<EOF
-          // swift-tools-version: 6.3
-          import PackageDescription
-          let package = Package(
-            name: "Consumer",
-            dependencies: [.package(url: "file://$REPO", revision: "$SHA")],
-            targets: [
-              .executableTarget(
-                name: "Consumer",
-                dependencies: [.product(name: "URLBuilder", package: "URLBuilder")])
-            ]
-          )
-          EOF
-          printf 'import URLBuilder\n@main struct Consumer { static func main() {} }\n' \
-            > "$CONSUMER/Sources/Consumer/main.swift"
-          cd "$CONSUMER"
-          swift package resolve
-          echo "URLBuilder resolves as a URL-based dependency."
-
-  sanitizers:
-    name: Sanitizers · Address & Undefined · macOS
-    needs: [ci, changes]
-    # ASan/UBSan rebuild the whole graph under instrumentation, so run them on main / on demand —
-    # and, additionally, on any PR that touches the IPv6 C-interop in `URLValidator.swift` (gated by
-    # the `changes` job), the one place an OOB / use-after-free could be introduced. The full test
-    # suite (IPv6 literals, host/PSL/path parsing) is the stress input. TSan is omitted: the library
-    # is value-typed, immutable, and fully Sendable, so there is no shared mutable state to race.
-    # Package-unique (not the reusable's sanitizer leg): path-gated, and combines address+undefined
-    # in a single run.
-    if: github.event_name != 'pull_request' || needs.changes.outputs.validator == 'true'
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - name: Setup · Check Out Sources
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Setup · Select Xcode
-        run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -1)"
-      - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
-        with:
-          swift-version: "6.4.1"
-      - name: Setup · Report Swift Version
-        run: swift --version
-      - name: Cache · Restore SwiftPM
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            .build
-            ~/Library/Caches/org.swift.swiftpm
-          # TOOLCHAINS (exported by setup-swift above) is part of the key: a `.build` produced by a
-          # DIFFERENT snapshot fails clang dependency scanning when restored, so cross-toolchain
-          # fallbacks are excluded (the stale-incremental class the family tracks as #14).
-          key: spm-${{ runner.os }}-san-6.4.1-${{ hashFiles('Package.swift') }}-${{ hashFiles('Sources/**', 'Tests/**', 'Plugins/**') }}
-          restore-keys: |
-            spm-${{ runner.os }}-san-6.4.1-${{ hashFiles('Package.swift') }}-
-            spm-${{ runner.os }}-san-6.4.1-
-      - name: Sanitizers · Run Tests
-        # Match the reusable workflow's development-tooling configuration.
-        run: URLBUILDER_DEV=1 swift test --sanitize=address --sanitize=undefined
+      actions: write # a save prunes the caches it replaces
 
   docs:
     name: Documentation · Validate
@@ -251,7 +42,7 @@ jobs:
       - name: Setup · Select Xcode
         run: sudo xcode-select -s "$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -1)"
       - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
+        uses: g-cqd/swift-ci/setup-swift@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
         with:
           swift-version: "6.4.1"
       - name: Cache · Restore SwiftPM
@@ -312,7 +103,7 @@ jobs:
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@07936b09eef98d5fcef4eac36a7c3f97de133e19 # swift-ci 07936b0
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
     permissions:
       contents: read
       security-events: write

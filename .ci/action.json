@@ -16,5 +16,66 @@
         "wall-clock"
       ]
     }
-  }
+  },
+  "commands": [
+    {
+      "id": "api-stability",
+      "title": "Compatibility · Public API",
+      "os": "macOS",
+      "cadence": [
+        "pull-request"
+      ],
+      "run": "bash .ci/api-stability.sh"
+    },
+    {
+      "id": "cross-compile",
+      "title": "Compatibility · Apple Platforms",
+      "os": "macOS",
+      "cadence": [
+        "push",
+        "merge-queue",
+        "nightly",
+        "tag",
+        "dispatch"
+      ],
+      "run": "bash .ci/cross-compile.sh"
+    },
+    {
+      "id": "generator-reproducibility",
+      "title": "Generated Sources · Public Suffix List",
+      "os": "macOS",
+      "run": "bash .ci/generator-reproducibility.sh"
+    },
+    {
+      "id": "downstream-resolution",
+      "title": "Compatibility · Downstream Resolution",
+      "os": "macOS",
+      "run": "bash .ci/downstream-resolution.sh"
+    },
+    {
+      "id": "sanitizers",
+      "title": "Sanitizers · Address & Undefined",
+      "os": "macOS",
+      "cadence": [
+        "push",
+        "merge-queue",
+        "nightly",
+        "tag",
+        "dispatch"
+      ],
+      "run": "URLBUILDER_DEV=1 swift test --sanitize=address --sanitize=undefined"
+    },
+    {
+      "id": "sanitizers-validator",
+      "title": "Sanitizers · Address & Undefined · IPv6 Validator",
+      "os": "macOS",
+      "cadence": [
+        "pull-request"
+      ],
+      "paths": [
+        "Sources/URLBuilder/URLValidator.swift"
+      ],
+      "run": "URLBUILDER_DEV=1 swift test --sanitize=address --sanitize=undefined"
+    }
+  ]
 }

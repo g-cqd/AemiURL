@@ -11,11 +11,13 @@ macOS sanitizers run nightly (when a commit landed) or manually. Before swift-ci
 AddressSanitizer and ThreadSanitizer on every change: AddressSanitizer now runs on Linux per change, and the
 library's one unsafe boundary keeps its own job.
 
-This package's jobs: the public-API check (pull requests), the Apple-platform builds (main and manual), the
-public-suffix generator's reproducibility, a downstream package resolving URLBuilder by URL, macOS address and
-undefined-behaviour sanitizers (main, manual, and pull requests that touch the IPv6 validator), and the DocC site
-— built on every run, deployed to GitHub Pages from main only. (Warnings are not yet errors: promote it once a
-build with `--warnings-as-errors` is shown clean.)
+This package's own checks are `commands` in `action.json`, so swift-ci plans, caches and runs them like its own: the
+public-API check (pull requests, `api-stability.sh`), the Apple-platform builds (main, nightly and manual, one job that
+tries every SDK, `cross-compile.sh`), the public-suffix generator's reproducibility (`generator-reproducibility.sh`), a
+downstream package resolving URLBuilder by URL (`downstream-resolution.sh`), and macOS address and undefined-behaviour
+sanitizers (main, nightly and manual; on a pull request only when it touches the IPv6 validator). Only the DocC site stays
+a job of the workflow, since it deploys to GitHub Pages: built on every run, deployed from main only. (Warnings are not yet
+errors: promote it once a build with `--warnings-as-errors` is shown clean.)
 
 `baselines/` accepts the findings that predate the gate: dolly's 15 warnings (re-recorded by dolly 0.14.3; the
 other 85 entries are test-code notes, which never fail) and one deadwood finding, which used to be report-only.
