@@ -36,3 +36,5 @@ _site/
 # macOS
 .DS_Store
 ._*
+
+.build
