@@ -26,10 +26,10 @@ let testSettings: [SwiftSetting] =
 let isDev = Context.environment["URLBUILDER_DEV"] != nil
 
 let aemiJSONDependency: Package.Dependency = .package(
-    url: "https://github.com/g-cqd/AemiJSON.git", revision: "4d3fd43b02889f186178801dc599fdb5615bc4ad")
+    url: "https://github.com/g-cqd/AemiJSON.git", revision: "b0a21e0f42ee2490931fa12fd0f8e2c78ed3e127")
 
 let aemiDependency: Package.Dependency = .package(
-    url: "https://github.com/Aemi-Studio/aemi.git", revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163")
+    url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530")
 
 var packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
@@ -45,11 +45,11 @@ if isDev {
 
 let libraryBuildPlugins: [Target.PluginUsage] =
     isDev
-    ? ["PublicSuffixGeneratorPlugin", .plugin(name: "LintBuild", package: "aemi")]
+    ? ["PublicSuffixGeneratorPlugin", .plugin(name: "LintBuild", package: "Aemi")]
     : ["PublicSuffixGeneratorPlugin"]
 
 let package = Package(
-    name: "URLBuilder",
+    name: "AemiURL",
     platforms: [
         .macOS(.v15),
         .iOS(.v18),
@@ -70,7 +70,7 @@ let package = Package(
             dependencies: [
                 "URLBuilderMacros",
                 .product(name: "AemiJSON", package: "AemiJSON"),
-                .product(name: "AemiKernel", package: "aemi")
+                .product(name: "AemiKernel", package: "Aemi")
             ],
             swiftSettings: strictSettings,
             plugins: libraryBuildPlugins
@@ -84,7 +84,7 @@ let package = Package(
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
                 .product(name: "SwiftDiagnostics", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
-                .product(name: "AemiMacroSupport", package: "aemi")
+                .product(name: "AemiMacroSupport", package: "Aemi")
             ],
             swiftSettings: strictSettings
         ),
@@ -108,7 +108,7 @@ let package = Package(
             name: "URLBuilderTests",
             dependencies: [
                 "URLBuilder", "PublicSuffixGeneratorCore",
-                .product(name: "AemiTestKit", package: "aemi"),
+                .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
