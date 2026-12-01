@@ -6,4 +6,4 @@
 
 ## Reporting a Vulnerability
 
-Report security issues privately via [GitHub Security Advisories](https://github.com/g-cqd/URLBuilder/security/advisories/new).
+Report security issues privately via [GitHub Security Advisories](https://github.com/g-cqd/AemiURL/security/advisories/new).

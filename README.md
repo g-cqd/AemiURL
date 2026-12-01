@@ -37,7 +37,7 @@ let url = try URLBuilder.build {
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/g-cqd/URLBuilder.git", branch: "main")
+    .package(url: "https://github.com/g-cqd/AemiURL.git", branch: "main")
 ]
 ```
 
