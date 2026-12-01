@@ -26,10 +26,10 @@ let testSettings: [SwiftSetting] =
 let isDev = Context.environment["URLBUILDER_DEV"] != nil
 
 let aemiJSONDependency: Package.Dependency = .package(
-    url: "https://github.com/g-cqd/AemiJSON.git", revision: "b0a21e0f42ee2490931fa12fd0f8e2c78ed3e127")
+    url: "https://github.com/g-cqd/AemiJSON.git", revision: "9e446f742b2c449e62fe2bb34121c42ab9b008a5")
 
 let aemiDependency: Package.Dependency = .package(
-    url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530")
+    url: "https://github.com/g-cqd/Aemi.git", revision: "3fe29ff30e77d8e0e98e6ff45b72f46a21673220")
 
 var packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
