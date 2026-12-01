@@ -19,7 +19,7 @@ let package = Package(
   targets: [
     .executableTarget(
       name: "Consumer",
-      dependencies: [.product(name: "URLBuilder", package: "URLBuilder")])
+      dependencies: [.product(name: "URLBuilder", package: "AemiURL")])
   ]
 )
 PACKAGE
