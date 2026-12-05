@@ -1,4 +1,6 @@
-# URLBuilder
+# AemiURL
+
+> Package: `AemiURL` · Library product: `URLBuilder` · Docs: **[g-cqd.github.io/AemiURL](https://g-cqd.github.io/AemiURL/)**
 
 A Swift 6 result-builder DSL for constructing validated URLs. Every component is type-checked, validations follow RFC 3986 / WHATWG URL / IDNA rules, and URLs are built via Foundation `URLComponents` rather than string concatenation.
 
