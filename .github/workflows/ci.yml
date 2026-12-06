@@ -28,7 +28,7 @@ jobs:
   docs:
     name: Documentation
     needs: ci
-    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
+    uses: g-cqd/swift-ci/.github/workflows/docs-pages.yml@7f33566eb5ef0e8958562bb0f040527b9d7db526 # swift-ci b53fa36
     with:
       target: URLBuilder
       hosting-base-path: AemiURL
