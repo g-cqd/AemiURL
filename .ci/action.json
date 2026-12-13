@@ -15,6 +15,12 @@
         "untyped-throws",
         "wall-clock"
       ]
+    },
+    "package": {
+      "downstreamResolution": true
+    },
+    "hygiene": {
+      "repoHygiene": true
     }
   },
   "commands": [
@@ -25,7 +31,7 @@
       "cadence": [
         "pull-request"
       ],
-      "run": "bash .ci/api-stability.sh"
+      "apiStability": {}
     },
     {
       "id": "cross-compile",
@@ -45,12 +51,6 @@
       "title": "Generated Sources · Public Suffix List",
       "os": "macOS",
       "run": "bash .ci/generator-reproducibility.sh"
-    },
-    {
-      "id": "downstream-resolution",
-      "title": "Compatibility · Downstream Resolution",
-      "os": "macOS",
-      "run": "bash .ci/downstream-resolution.sh"
     },
     {
       "id": "sanitizers",
